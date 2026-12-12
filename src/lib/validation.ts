@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const MOROCCAN_PHONE_REGEX = /^(\+212|0)(5|6|7)\d{8}$/;
+export const MOROCCAN_PHONE_REGEX = /^\+212[567]\d{8}$/;
 
 function toAsciiDigits(input: string): string {
   return input
@@ -9,22 +9,19 @@ function toAsciiDigits(input: string): string {
 }
 
 export function normalizeMoroccanPhone(phone: string): string {
-  const cleaned = toAsciiDigits(phone).replace(/[\s\-().+]/g, "");
-  if (cleaned.startsWith("00212")) {
-    const rest = cleaned.slice(5);
-    return "+212" + (rest.startsWith("0") ? rest.slice(1) : rest);
+  let digits = toAsciiDigits(phone).replace(/\D/g, "");
+  if (digits.startsWith("00212")) {
+    digits = digits.slice(5);
+  } else if (digits.startsWith("212") && digits.length >= 11) {
+    digits = digits.slice(3);
   }
-  if (cleaned.startsWith("212") && cleaned.length >= 12) {
-    const rest = cleaned.slice(3);
-    return "+212" + (rest.startsWith("0") ? rest.slice(1) : rest);
+  if (digits.startsWith("0") && digits.length === 10) {
+    digits = digits.slice(1);
   }
-  if (/^[567]\d{8}$/.test(cleaned)) {
-    return "+212" + cleaned;
+  if (/^[567]\d{8}$/.test(digits)) {
+    return "+212" + digits;
   }
-  if (/^0[567]\d{8}$/.test(cleaned)) {
-    return "+212" + cleaned.slice(1);
-  }
-  return cleaned;
+  return digits;
 }
 
 export const createOrderSchema = z.object({
