@@ -4,11 +4,22 @@ export const MOROCCAN_PHONE_REGEX = /^(\+212|0)(5|6|7)\d{8}$/;
 
 export function normalizeMoroccanPhone(phone: string): string {
   const cleaned = phone.replace(/[\s\-().]/g, "");
-  if (cleaned.startsWith("00212")) {
+  if (cleaned.startsWith("+2120") && cleaned.length === 14) {
     return "+212" + cleaned.slice(5);
   }
-  if (cleaned.startsWith("212") && cleaned.length === 12) {
-    return "+" + cleaned;
+  if (cleaned.startsWith("00212")) {
+    const rest = cleaned.slice(5);
+    return "+212" + (rest.startsWith("0") ? rest.slice(1) : rest);
+  }
+  if (cleaned.startsWith("212") && cleaned.length >= 12) {
+    const rest = cleaned.slice(3);
+    return "+212" + (rest.startsWith("0") ? rest.slice(1) : rest);
+  }
+  if (/^[567]\d{8}$/.test(cleaned)) {
+    return "+212" + cleaned;
+  }
+  if (/^0[567]\d{8}$/.test(cleaned)) {
+    return "+212" + cleaned.slice(1);
   }
   return cleaned;
 }
@@ -24,7 +35,7 @@ export const createOrderSchema = z.object({
     .trim()
     .transform(normalizeMoroccanPhone)
     .refine((val) => MOROCCAN_PHONE_REGEX.test(val), {
-      message: "رقم الهاتف المغربي غير صحيح (مثال: 0612345678 أو +212612345678)",
+      message: "رقم الهاتف المغربي غير صحيح (مثال: 612345678 أو 0612345678)",
     }),
   city: z.string().trim().min(2, "المرجو إدخال المدينة").max(60),
   address: z

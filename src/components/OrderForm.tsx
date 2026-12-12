@@ -207,13 +207,21 @@ export function OrderForm({
           <label className="block text-sm font-bold text-[#2A1215] mb-1.5">
             رقم الهاتف المغربي *
           </label>
-          <input
-            type="tel"
+          <div
             dir="ltr"
-            placeholder="0612345678"
-            {...register("phone")}
-            className="w-full rounded-xl border border-[#F5D0D0] bg-[#FCF8F8] px-4 py-3 text-sm text-right text-[#2A1215] focus:border-[#B91C1C] focus:bg-white focus:outline-none transition"
-          />
+            className="flex items-stretch rounded-xl border border-[#F5D0D0] bg-[#FCF8F8] overflow-hidden focus-within:border-[#B91C1C] focus-within:bg-white transition"
+          >
+            <span className="flex items-center px-3.5 bg-[#FEF2F2] border-r border-[#F5D0D0] text-sm font-extrabold text-[#7F1D1D] select-none">
+              +212
+            </span>
+            <input
+              type="tel"
+              dir="ltr"
+              placeholder="612345678"
+              {...register("phone")}
+              className="w-full bg-transparent px-3.5 py-3 text-sm text-left text-[#2A1215] focus:outline-none"
+            />
+          </div>
           {errors.phone && (
             <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>
           )}
