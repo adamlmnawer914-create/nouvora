@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { OrdersBoard, INTERNAL_STATUS_OPTIONS } from "@/components/admin/OrdersBoard";
+import { OrdersBoard } from "@/components/admin/OrdersBoard";
+import { INTERNAL_STATUS_OPTIONS } from "@/lib/orderStatuses";
 import { Search, ShoppingBag } from "lucide-react";
 
 export default async function AdminOrdersPage({

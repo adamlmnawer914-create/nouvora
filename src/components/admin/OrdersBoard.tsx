@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { INTERNAL_STATUS_OPTIONS } from "@/lib/orderStatuses";
 import {
   Phone,
   MapPin,
@@ -30,18 +31,6 @@ export interface AdminOrderItem {
   codplusStatus: string | null;
   createdAt: string;
 }
-
-export const INTERNAL_STATUS_OPTIONS = [
-  { value: "PENDING_CODPLUS", label: "جديد (بانتظار التأكيد)" },
-  { value: "CODPLUS_SYNC_FAILED", label: "جديد (محفوظ داخلياً)" },
-  { value: "CONTACTED", label: "تم التواصل مع العميل" },
-  { value: "NO_ANSWER", label: "لا يرد" },
-  { value: "CONFIRMED_INTERNAL", label: "مؤكد من العميل" },
-  { value: "SHIPPED_INTERNAL", label: "قيد التوصيل" },
-  { value: "DELIVERED_INTERNAL", label: "تم التسليم بنجاح" },
-  { value: "CANCELLED_INTERNAL", label: "ملغي" },
-  { value: "RETURNED_INTERNAL", label: "مرتجع" },
-];
 
 function getStatusBadgeClass(status: string) {
   switch (status) {
