@@ -38,5 +38,8 @@ export async function GET(req: NextRequest) {
     prisma.order.count({ where }),
   ]);
 
-  return NextResponse.json({ ok: true, orders, total, page, pageSize });
+  return NextResponse.json(
+    { ok: true, orders, total, page, pageSize },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { INTERNAL_STATUS_OPTIONS } from "@/lib/orderStatuses";
 import {
   Phone,
@@ -14,6 +15,7 @@ import {
   Loader2,
   Eye,
   Trash2,
+  RefreshCw,
 } from "lucide-react";
 
 export interface AdminOrderItem {
@@ -54,11 +56,51 @@ function buildWhatsappUrl(phone: string, message: string) {
   return `https://wa.me/${intl}?text=${encodeURIComponent(message)}`;
 }
 
-export function OrdersBoard({ initialOrders }: { initialOrders: AdminOrderItem[] }) {
+export function OrdersBoard({
+  initialOrders,
+  pageSize = 50,
+}: {
+  initialOrders: AdminOrderItem[];
+  pageSize?: number;
+}) {
+  const router = useRouter();
   const [orders, setOrders] = useState<AdminOrderItem[]>(initialOrders);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [savedNoticeId, setSavedNoticeId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchLatestOrders = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/admin/orders?pageSize=${pageSize}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.orders)) {
+        setOrders((prev) => {
+          if (data.orders.length > prev.length) {
+            router.refresh();
+          }
+          return data.orders;
+        });
+      }
+    } catch {
+      // Ignore transient network errors during background polling
+    }
+  }, [pageSize, router]);
+
+  useEffect(() => {
+    const interval = setInterval(fetchLatestOrders, 3000);
+    return () => clearInterval(interval);
+  }, [fetchLatestOrders]);
+
+  const handleManualRefresh = async () => {
+    setRefreshing(true);
+    await fetchLatestOrders();
+    router.refresh();
+    setRefreshing(false);
+  };
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     setSavingId(orderId);
@@ -103,16 +145,47 @@ export function OrdersBoard({ initialOrders }: { initialOrders: AdminOrderItem[]
 
   if (orders.length === 0) {
     return (
-      <div className="nuvora-card p-12 text-center border-2 border-dashed border-[#F5D0D0]">
-        <p className="text-base font-bold text-[#2A1215]/70">
-          لا توجد طلبات مطابقة للبحث حالياً.
-        </p>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>متصل مباشرة — تظهر الطلبات الجديدة تلقائياً كل 3 ثوانٍ</span>
+          </span>
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#F5D0D0] px-3 py-1.5 text-xs font-bold text-[#7F1D1D] hover:bg-[#FEF2F2] cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span>تحديث الآن</span>
+          </button>
+        </div>
+        <div className="nuvora-card p-12 text-center border-2 border-dashed border-[#F5D0D0]">
+          <p className="text-base font-bold text-[#2A1215]/70">
+            لا توجد طلبات مطابقة للبحث حالياً.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
+          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>تحديث مباشر مفعّل — تظهر الطلبات الجديدة تلقائياً خلال 3 ثوانٍ</span>
+        </span>
+        <button
+          type="button"
+          onClick={handleManualRefresh}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#F5D0D0] px-3.5 py-1.5 text-xs font-bold text-[#7F1D1D] hover:bg-[#FEF2F2] cursor-pointer transition"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+          <span>تحديث الآن</span>
+        </button>
+      </div>
+      <div className="grid grid-cols-1 gap-4">
       {orders.map((o) => {
         const customerMsg = `مرحباً ${o.customerName}،\nلقد تلقينا طلبك رقم (${o.orderRef}) من متجر NOUVORA:\n• المنتج: مجفف الأحذية الكهربائي\n• الكمية: ${o.quantity}\n• المجموع: ${o.totalAmount} درهم (الدفع عند الاستلام)\n• المدينة: ${o.city}\n• العنوان: ${o.address}\n\nالمرجو تأكيد الطلب لنقوم بشحنه إليك قريباً.`;
         const waCustomerLink = buildWhatsappUrl(o.phone, customerMsg);
@@ -253,6 +326,7 @@ export function OrdersBoard({ initialOrders }: { initialOrders: AdminOrderItem[]
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

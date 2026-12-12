@@ -195,7 +195,7 @@ export default async function AdminDashboardPage() {
               عرض كل الطلبات
             </Link>
           </div>
-          <OrdersBoard initialOrders={latestOrders} />
+          <OrdersBoard initialOrders={latestOrders} pageSize={6} />
         </div>
       </div>
     </AdminShell>
