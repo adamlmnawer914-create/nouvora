@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createOrderSchema, normalizeMoroccanPhone } from "@/lib/validation";
 import { submitOrderToCodplus } from "@/lib/codplus/adapter";
+import { sendMetaCapiEvent } from "@/lib/meta/capi";
 import crypto from "crypto";
 
 export async function POST(req: NextRequest) {
@@ -163,8 +164,54 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const eventSourceUrl =
+      typeof body?.eventSourceUrl === "string" && body.eventSourceUrl.trim()
+        ? body.eventSourceUrl.trim()
+        : req.headers.get("referer") || process.env.NEXT_PUBLIC_SITE_URL || "https://nouvora-ochre.vercel.app/";
+
+    const leadEventId = `lead_${order.orderRef}`;
+    const clientIpAddress =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      undefined;
+    const clientUserAgent = req.headers.get("user-agent") || undefined;
+    const fbp = req.cookies.get("_fbp")?.value;
+    const fbc = req.cookies.get("_fbc")?.value;
+
+    const nameParts = data.customerName.trim().split(/\s+/);
+    const firstName = nameParts[0] || undefined;
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : undefined;
+
+    await sendMetaCapiEvent({
+      eventName: "Lead",
+      eventId: leadEventId,
+      eventSourceUrl,
+      consentGiven: data.consentGiven,
+      userData: {
+        clientIpAddress,
+        clientUserAgent,
+        fbp,
+        fbc,
+        phone: normalizedPhone,
+        firstName,
+        lastName,
+        city: data.city,
+        country: "ma",
+      },
+      customData: {
+        content_name: "NOUVORA Multi Functional Electric Shoe Dryer",
+        content_ids: [config?.codplusMarketplaceId || "7d9f601e-795f-48aa-a82b-82b9860f602f"],
+        content_type: "product",
+        value: totalAmount,
+        currency: "MAD",
+        num_items: data.quantity,
+      },
+    });
+
     return NextResponse.json({
       ok: true,
+      codplusConfirmed: true,
+      leadEventId,
       orderRef: order.orderRef,
       codplusOrderId: codplusResult.codplusOrderId,
       totalAmount,

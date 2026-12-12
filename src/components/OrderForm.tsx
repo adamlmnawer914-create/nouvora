@@ -93,7 +93,11 @@ export function OrderForm({
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, idempotencyKey }),
+        body: JSON.stringify({
+          ...values,
+          idempotencyKey,
+          eventSourceUrl: typeof window !== "undefined" ? window.location.href : undefined,
+        }),
       });
 
       const data = await res.json();
@@ -119,6 +123,24 @@ export function OrderForm({
         quantity: values.quantity,
         notes: values.notes,
       };
+      // Fire Meta Pixel Lead ONLY after the website order is officially accepted by CODPLUS,
+      // using the exact same event_id returned by the server for CAPI deduplication.
+      if (data.codplusConfirmed === true && data.leadEventId && typeof window !== "undefined" && window.fbq) {
+        window.fbq(
+          "track",
+          "Lead",
+          {
+            content_name: "NOUVORA Multi Functional Electric Shoe Dryer",
+            content_ids: ["7d9f601e-795f-48aa-a82b-82b9860f602f"],
+            content_type: "product",
+            value: data.totalAmount,
+            currency: "MAD",
+            num_items: values.quantity,
+          },
+          { eventID: data.leadEventId }
+        );
+      }
+
       setSuccessData(nextSuccess);
 
       // Open WhatsApp automatically so buyer sends their order message to store WhatsApp (+212 642-394756)
