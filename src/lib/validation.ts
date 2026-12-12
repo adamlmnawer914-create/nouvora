@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ALLOWED_CITY_SET } from "./cities";
 
-export const MOROCCAN_PHONE_REGEX = /^\+212[567]\d{8}$/;
+export const MOROCCAN_PHONE_REGEX = /^\+212\d{8,12}$/;
 
 function toAsciiDigits(input: string): string {
   return input
@@ -16,10 +16,10 @@ export function normalizeMoroccanPhone(phone: string): string {
   } else if (digits.startsWith("212") && digits.length >= 11) {
     digits = digits.slice(3);
   }
-  if (digits.startsWith("0") && digits.length === 10) {
+  if (digits.startsWith("0") && digits.length >= 9) {
     digits = digits.slice(1);
   }
-  if (/^[567]\d{8}$/.test(digits)) {
+  if (/^\d{8,12}$/.test(digits)) {
     return "+212" + digits;
   }
   return digits;
