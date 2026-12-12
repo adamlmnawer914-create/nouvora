@@ -101,3 +101,37 @@ export async function PATCH(
 
   return NextResponse.json({ ok: true, order: updated });
 }
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+  const order = await prisma.order.findUnique({
+    where: { id },
+    select: { id: true, orderRef: true, customerName: true },
+  });
+
+  if (!order) {
+    return NextResponse.json({ ok: false, error: "Order not found" }, { status: 404 });
+  }
+
+  await prisma.order.delete({ where: { id } });
+
+  await prisma.auditLog.create({
+    data: {
+      adminId: session.adminId,
+      action: "ORDER_DELETED",
+      entity: "Order",
+      entityId: id,
+      details: `حذف الطلب ${order.orderRef} (${order.customerName}) بواسطة ${session.name}`,
+    },
+  });
+
+  return NextResponse.json({ ok: true });
+}

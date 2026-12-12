@@ -107,7 +107,7 @@ export function OrderForm({
         return;
       }
 
-      setSuccessData({
+      const nextSuccess = {
         orderRef: data.orderRef,
         codplusOrderId: data.codplusOrderId,
         codplusConfirmed: Boolean(data.codplusOrderId),
@@ -118,7 +118,16 @@ export function OrderForm({
         address: values.address,
         quantity: values.quantity,
         notes: values.notes,
-      });
+      };
+      setSuccessData(nextSuccess);
+
+      // Open WhatsApp automatically so buyer sends their order message to store WhatsApp (+212 642-394756)
+      const waText =
+        lang === "fr"
+          ? `Bonjour NOUVORA, voici ma commande (${nextSuccess.orderRef}) :\n• Nom : ${nextSuccess.customerName}\n• Téléphone : +212 ${nextSuccess.phone}\n• Ville : ${nextSuccess.city}\n• Adresse : ${nextSuccess.address}\n• Quantité : ${nextSuccess.quantity}\n• Total : ${nextSuccess.totalAmount} MAD${nextSuccess.notes ? `\n• Notes : ${nextSuccess.notes}` : ""}`
+          : `مرحباً NOUVORA، هذا طلبي الجديد (${nextSuccess.orderRef}) :\n• الاسم : ${nextSuccess.customerName}\n• الهاتف : ${nextSuccess.phone}\n• المدينة : ${nextSuccess.city}\n• العنوان الكامل : ${nextSuccess.address}\n• الكمية : ${nextSuccess.quantity}\n• المجموع : ${nextSuccess.totalAmount} درهم${nextSuccess.notes ? `\n• ملاحظات : ${nextSuccess.notes}` : ""}`;
+      const autoWaUrl = `https://wa.me/212642394756?text=${encodeURIComponent(waText)}`;
+      window.open(autoWaUrl, "_blank", "noopener,noreferrer");
     } catch {
       setServerError(
         lang === "fr"
