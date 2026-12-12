@@ -23,11 +23,40 @@ import {
   Box,
 } from "lucide-react";
 
+const DEFAULT_FAQS = [
+  {
+    q: "كيفاش كيخدم مجفف الأحذية NOUVORA؟",
+    a: "الجهاز كيوزع الهواء الدافئ عبر أنبوبين مخصصين داخل الأحذية، مع لوحة تحكم رقمية ومؤقت زمني كتختار فيه المدة المناسبة.",
+  },
+  {
+    q: "كيفاش نستعملو؟",
+    a: "1) ركّب الجهاز في الكهرباء. 2) حط كل أنبوب داخل فردة من الصباط. 3) اضغط مطوّلاً على زر التشغيل واختر المدة الزمنية من لوحة التحكم.",
+  },
+  {
+    q: "شحال الثمن ديالو؟",
+    a: "الثمن هو 299 درهم مغربي فقط للوحدة.",
+  },
+  {
+    q: "كيفاش نقدر نطلب المنتج؟",
+    a: "اضغط على زر اطلب الآن أو عمر استمارة الطلب أسفل الصفحة بالاسم الكامل، رقم الهاتف، المدينة، والعنوان.",
+  },
+  {
+    q: "كيفاش كيكون الدفع؟",
+    a: "الدفع عند الاستلام (Cash on Delivery) — ما كتخلص والو حتى كيوصل عندك الطلب.",
+  },
+];
+
 export default async function LandingPage() {
-  const [productConfig, siteSettings] = await Promise.all([
-    prisma.productConfig.findUnique({ where: { id: "nuvora-shoe-dryer" } }),
-    prisma.siteSettings.findUnique({ where: { id: "default" } }),
-  ]);
+  let productConfig = null;
+  let siteSettings = null;
+  try {
+    [productConfig, siteSettings] = await Promise.all([
+      prisma.productConfig.findUnique({ where: { id: "nuvora-shoe-dryer" } }),
+      prisma.siteSettings.findUnique({ where: { id: "default" } }),
+    ]);
+  } catch {
+    // Fallback gracefully if database is not yet provisioned in serverless environment
+  }
 
   const unitPrice = productConfig?.sellingPrice ?? 299;
   const headline = siteSettings?.heroHeadline ?? "صباطك باقي رطب؟ الحل عندنا!";
@@ -38,11 +67,12 @@ export default async function LandingPage() {
   const supportPhone = siteSettings?.supportPhone ?? "+212 642-394756";
   const supportEmail = siteSettings?.supportEmail ?? "support@nouvora.ma";
 
-  let faqs: { q: string; a: string }[] = [];
+  let faqs: { q: string; a: string }[] = DEFAULT_FAQS;
   try {
-    faqs = JSON.parse(siteSettings?.faqJson || "[]");
+    const parsed = JSON.parse(siteSettings?.faqJson || "[]");
+    if (Array.isArray(parsed) && parsed.length > 0) faqs = parsed;
   } catch {
-    faqs = [];
+    faqs = DEFAULT_FAQS;
   }
 
   return (
