@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  passwordHash String
+  role         String     @default("ADMIN")
+  isActive     Boolean    @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  auditLogs    AuditLog[]
+}
+
+model ProductConfig {
+  id                   String   @id @default("nuvora-shoe-dryer")
+  name                 String   @default("مجفف الأحذية الكهربائي متعدد الوظائف")
+  sellingPrice         Float    @default(299)
+  productCost          Float    @default(125)
+  confirmationFee      Float    @default(8)
+  packagingFee         Float    @default(6)
+  deliveryFee          Float    @default(34)
+  codplusMarketplaceId String   @default("7d9f601e-795f-48aa-a82b-82b9860f602f")
+  codplusApiProductId  String?
+  isActive             Boolean  @default(true)
+  updatedAt            DateTime @updatedAt
+}
+
+model Order {
+  id               String               @id @default(cuid())
+  orderRef         String               @unique
+  codplusOrderId   String?              @unique
+  customerName     String
+  phone            String
+  city             String
+  address          String
+  quantity         Int                  @default(1)
+  unitPrice        Float
+  totalAmount      Float
+  productCost      Float
+  confirmationFee  Float
+  packagingFee     Float
+  deliveryFee      Float
+  notes            String?
+  consentGiven     Boolean              @default(false)
+  idempotencyKey   String?              @unique
+  internalStatus   String               @default("PENDING_CODPLUS")
+  codplusStatus    String?
+  codplusSyncedAt  DateTime?
+  codplusRawResp   String?
+  utmSource        String?
+  utmMedium        String?
+  utmCampaign      String?
+  utmContent       String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  statusHistory    OrderStatusHistory[]
+  transactions     FinancialTransaction[]
+
+  @@index([internalStatus])
+  @@index([codplusStatus])
+  @@index([createdAt])
+  @@index([phone])
+}
+
+model OrderStatusHistory {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  source      String   // "INTERNAL" | "CODPLUS_API" | "CODPLUS_WEBHOOK"
+  status      String
+  note        String?
+  rawPayload  String?
+  createdAt   DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model FinancialTransaction {
+  id          String   @id @default(cuid())
+  orderId     String?
+  order       Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  type        String   // "SETTLEMENT" | "AD_SPEND" | "ADJUSTMENT" | "RETURN_DEDUCTION"
+  amount      Float
+  isConfirmed Boolean  @default(false)
+  description String
+  reference   String?
+  occurredAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([type])
+  @@index([occurredAt])
+}
+
+model AdSpendRecord {
+  id          String   @id @default(cuid())
+  source      String
+  campaign    String?
+  amount      Float
+  spendDate   DateTime
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  @@index([spendDate])
+  @@index([source])
+}
+
+model LandingVisit {
+  id          String   @id @default(cuid())
+  sessionId   String?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+  referrer    String?
+  userAgent   String?
+  converted   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([utmSource])
+}
+
+model CodplusApiLog {
+  id           String   @id @default(cuid())
+  endpoint     String
+  method       String
+  requestBody  String?
+  responseCode Int?
+  responseBody String?
+  success      Boolean  @default(false)
+  errorMessage String?
+  durationMs   Int?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([success])
+}
+
+model AuditLog {
+  id          String     @id @default(cuid())
+  adminId     String?
+  admin       AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  action      String
+  entity      String
+  entityId    String?
+  details     String?
+  ipAddress   String?
+  createdAt   DateTime   @default(now())
+
+  @@index([createdAt])
+}
+
+model SiteSettings {
+  id              String   @id @default("default")
+  brandName       String   @default("NUVORA")
+  heroHeadline    String   @default("صباطك باقي رطب؟ الحل عندنا!")
+  heroSubheadline String   @default("مجفف الأحذية الكهربائي من NUVORA كينشف الصباط بسرعة، بأمان، وبلا ما يخسر الشكل ديالو. مثالي للشتاء والرياضة والاستعمال اليومي.")
+  supportPhone    String   @default("+212 600-000000")
+  supportEmail    String   @default("support@nuvora.ma")
+  supportWhatsapp String   @default("+212600000000")
+  faqJson         String   @default("[]")
+  updatedAt       DateTime @updatedAt
+}

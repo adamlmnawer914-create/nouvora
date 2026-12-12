@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+export const MOROCCAN_PHONE_REGEX = /^(\+212|0)(5|6|7)\d{8}$/;
+
+export function normalizeMoroccanPhone(phone: string): string {
+  const cleaned = phone.replace(/[\s\-().]/g, "");
+  if (cleaned.startsWith("00212")) {
+    return "+212" + cleaned.slice(5);
+  }
+  if (cleaned.startsWith("212") && cleaned.length === 12) {
+    return "+" + cleaned;
+  }
+  return cleaned;
+}
+
+export const createOrderSchema = z.object({
+  customerName: z
+    .string()
+    .trim()
+    .min(3, "المرجو إدخال الاسم الكامل (3 أحرف على الأقل)")
+    .max(100, "الاسم طويل جداً"),
+  phone: z
+    .string()
+    .trim()
+    .transform(normalizeMoroccanPhone)
+    .refine((val) => MOROCCAN_PHONE_REGEX.test(val), {
+      message: "رقم الهاتف المغربي غير صحيح (مثال: 0612345678 أو +212612345678)",
+    }),
+  city: z.string().trim().min(2, "المرجو إدخال المدينة").max(60),
+  address: z
+    .string()
+    .trim()
+    .min(5, "المرجو إدخال العنوان الكامل للتوصيل")
+    .max(250),
+  quantity: z.number().int().min(1, "الكمية يجب أن تكون 1 على الأقل").max(100, "الحد الأقصى للطلب هو 100 وحدة"),
+  notes: z.string().trim().max(300).optional(),
+  consentGiven: z.boolean().refine((val) => val === true, {
+    message: "يجب الموافقة على معالجة البيانات وإرسالها إلى شريك التوصيل CODPLUS",
+  }),
+  idempotencyKey: z.string().min(8).max(128).optional(),
+  utmSource: z.string().max(100).optional(),
+  utmMedium: z.string().max(100).optional(),
+  utmCampaign: z.string().max(100).optional(),
+  utmContent: z.string().max(100).optional(),
+});
+
+export const adminLoginSchema = z.object({
+  email: z.string().email("البريد الإلكتروني غير صحيح"),
+  password: z.string().min(6, "كلمة المرور مطلوبة"),
+});
+
+export const productConfigSchema = z.object({
+  sellingPrice: z.coerce.number().positive(),
+  productCost: z.coerce.number().nonnegative(),
+  confirmationFee: z.coerce.number().nonnegative(),
+  packagingFee: z.coerce.number().nonnegative(),
+  deliveryFee: z.coerce.number().nonnegative(),
+  codplusMarketplaceId: z.string().trim().min(1),
+  codplusApiProductId: z.string().trim().optional().nullable(),
+});

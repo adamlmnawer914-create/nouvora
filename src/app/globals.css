@@ -1,26 +1,35 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --nouvora-bg: #FCF8F8;
+    --nouvora-soft-red: #FEF2F2;
+    --nouvora-border-red: #F5D0D0;
+    --nouvora-accent-red: #B91C1C;
+    --nouvora-deep-red: #7F1D1D;
+    --nouvora-ink: #2A1215;
+    --nouvora-royal: #1647C9;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-alexandria), var(--font-ibm-arabic), sans-serif;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* بطاقة بتوهج أحمر منخفض ومريح للعين */
+.nuvora-card {
+  background: #ffffff;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(185, 28, 28, 0.12);
+  box-shadow: 0 14px 36px -14px rgba(185, 28, 28, 0.12), 0 4px 14px -6px rgba(42, 18, 21, 0.04);
+}
+
+.nouvora-soft-glow {
+  box-shadow: 0 0 38px -10px rgba(220, 38, 38, 0.16);
+}
+
+.nuvora-silver-badge {
+  background: linear-gradient(135deg, #ffffff 0%, #fef2f2 100%);
+  border: 1px solid rgba(185, 28, 28, 0.18);
 }
