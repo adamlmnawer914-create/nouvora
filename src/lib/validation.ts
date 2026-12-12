@@ -2,11 +2,14 @@ import { z } from "zod";
 
 export const MOROCCAN_PHONE_REGEX = /^(\+212|0)(5|6|7)\d{8}$/;
 
+function toAsciiDigits(input: string): string {
+  return input
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 export function normalizeMoroccanPhone(phone: string): string {
-  const cleaned = phone.replace(/[\s\-().]/g, "");
-  if (cleaned.startsWith("+2120") && cleaned.length === 14) {
-    return "+212" + cleaned.slice(5);
-  }
+  const cleaned = toAsciiDigits(phone).replace(/[\s\-().+]/g, "");
   if (cleaned.startsWith("00212")) {
     const rest = cleaned.slice(5);
     return "+212" + (rest.startsWith("0") ? rest.slice(1) : rest);
@@ -33,8 +36,7 @@ export const createOrderSchema = z.object({
   phone: z
     .string()
     .trim()
-    .transform(normalizeMoroccanPhone)
-    .refine((val) => MOROCCAN_PHONE_REGEX.test(val), {
+    .refine((val) => MOROCCAN_PHONE_REGEX.test(normalizeMoroccanPhone(val)), {
       message: "رقم الهاتف المغربي غير صحيح (مثال: 612345678 أو 0612345678)",
     }),
   city: z.string().trim().min(2, "المرجو إدخال المدينة").max(60),

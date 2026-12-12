@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createOrderSchema } from "@/lib/validation";
+import { createOrderSchema, normalizeMoroccanPhone } from "@/lib/validation";
 import { submitOrderToCodplus } from "@/lib/codplus/adapter";
 import crypto from "crypto";
 
@@ -21,11 +21,12 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data;
+    const normalizedPhone = normalizeMoroccanPhone(data.phone);
     const idempotencyKey =
       data.idempotencyKey ||
       crypto
         .createHash("sha256")
-        .update(`${data.phone}:${data.quantity}:${Math.floor(Date.now() / 60000)}`)
+        .update(`${normalizedPhone}:${data.quantity}:${Math.floor(Date.now() / 60000)}`)
         .digest("hex");
 
     const existing = await prisma.order.findUnique({
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
       data: {
         orderRef,
         customerName: data.customerName,
-        phone: data.phone,
+        phone: normalizedPhone,
         city: data.city,
         address: data.address,
         quantity: data.quantity,
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
       orderRef: order.orderRef,
       idempotencyKey,
       customerName: data.customerName,
-      phone: data.phone,
+      phone: normalizedPhone,
       city: data.city,
       address: data.address,
       quantity: data.quantity,
