@@ -2,6 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 
+const ALLOWED_INTERNAL_STATUSES = new Set([
+  "PENDING_CODPLUS",
+  "CODPLUS_SYNC_FAILED",
+  "SUBMITTED_TO_CODPLUS",
+  "CONTACTED",
+  "NO_ANSWER",
+  "CONFIRMED_INTERNAL",
+  "SHIPPED_INTERNAL",
+  "DELIVERED_INTERNAL",
+  "CANCELLED_INTERNAL",
+  "RETURNED_INTERNAL",
+]);
+
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -39,23 +52,37 @@ export async function PATCH(
   const { id } = await context.params;
   const body = await req.json();
   const note = typeof body.note === "string" ? body.note.trim() : "";
+  const nextStatus =
+    typeof body.internalStatus === "string" ? body.internalStatus.trim() : "";
+
+  if (nextStatus && !ALLOWED_INTERNAL_STATUSES.has(nextStatus)) {
+    return NextResponse.json({ ok: false, error: "حالة غير صالحة" }, { status: 400 });
+  }
 
   const order = await prisma.order.findUnique({ where: { id } });
   if (!order) {
     return NextResponse.json({ ok: false, error: "Order not found" }, { status: 404 });
   }
 
-  // Note: We only update internal notes here. We NEVER allow manual override of codplusStatus.
+  const finalStatus = nextStatus || order.internalStatus;
+  const historyNote = nextStatus
+    ? `تغيير الحالة الداخلية إلى ${nextStatus} بواسطة ${session.name}${note ? ` — ${note}` : ""}`
+    : note
+      ? `ملاحظة إدارية (${session.name}): ${note}`
+      : "";
+
+  // Never override codplusStatus manually; only update internalStatus and notes
   const updated = await prisma.order.update({
     where: { id },
     data: {
+      internalStatus: finalStatus,
       notes: note || order.notes,
-      statusHistory: note
+      statusHistory: historyNote
         ? {
             create: {
               source: "INTERNAL",
-              status: order.internalStatus,
-              note: `ملاحظة إدارية (${session.name}): ${note}`,
+              status: finalStatus,
+              note: historyNote,
             },
           }
         : undefined,
@@ -65,10 +92,10 @@ export async function PATCH(
   await prisma.auditLog.create({
     data: {
       adminId: session.adminId,
-      action: "ORDER_NOTE_UPDATED",
+      action: nextStatus ? "ORDER_STATUS_UPDATED" : "ORDER_NOTE_UPDATED",
       entity: "Order",
       entityId: id,
-      details: note,
+      details: historyNote,
     },
   });
 

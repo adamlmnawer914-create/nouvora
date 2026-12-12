@@ -7,7 +7,7 @@ import { createOrderSchema } from "@/lib/validation";
 import { TRANSLATIONS, type Lang } from "@/lib/i18n";
 import { CitySelect } from "./CitySelect";
 import type { z } from "zod";
-import { CheckCircle2, AlertCircle, Loader2, ShieldCheck, Truck, Plus, Minus } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, ShieldCheck, Truck, Plus, Minus, MessageCircle } from "lucide-react";
 
 type OrderFormValues = z.infer<typeof createOrderSchema>;
 
@@ -30,6 +30,12 @@ export function OrderForm({
     codplusOrderId?: string;
     codplusConfirmed?: boolean;
     totalAmount: number;
+    customerName: string;
+    phone: string;
+    city: string;
+    address: string;
+    quantity: number;
+    notes?: string;
   } | null>(null);
 
   const [idempotencyKey] = useState(() =>
@@ -106,6 +112,12 @@ export function OrderForm({
         codplusOrderId: data.codplusOrderId,
         codplusConfirmed: Boolean(data.codplusOrderId),
         totalAmount: data.totalAmount,
+        customerName: values.customerName,
+        phone: values.phone,
+        city: values.city,
+        address: values.address,
+        quantity: values.quantity,
+        notes: values.notes,
       });
     } catch {
       setServerError(
@@ -119,13 +131,21 @@ export function OrderForm({
   };
 
   if (successData) {
+    const waText =
+      lang === "fr"
+        ? `Bonjour NOUVORA, voici ma commande (${successData.orderRef}) :\n• Nom : ${successData.customerName}\n• Téléphone : +212 ${successData.phone}\n• Ville : ${successData.city}\n• Adresse : ${successData.address}\n• Quantité : ${successData.quantity}\n• Total : ${successData.totalAmount} MAD${successData.notes ? `\n• Notes : ${successData.notes}` : ""}`
+        : `مرحباً NOUVORA، هذا طلبي الجديد (${successData.orderRef}) :\n• الاسم : ${successData.customerName}\n• الهاتف : ${successData.phone}\n• المدينة : ${successData.city}\n• العنوان الكامل : ${successData.address}\n• الكمية : ${successData.quantity}\n• المجموع : ${successData.totalAmount} درهم${successData.notes ? `\n• ملاحظات : ${successData.notes}` : ""}`;
+    const waUrl = `https://wa.me/212642394756?text=${encodeURIComponent(waText)}`;
+
     return (
-      <div dir={dir} className="nuvora-card p-8 text-center border-2 border-[#B91C1C]/30 nouvora-soft-glow">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#FEF2F2] text-[#991B1B]">
+      <div dir={dir} className="nuvora-card p-6 sm:p-8 text-center border-2 border-[#B91C1C]/30 nouvora-soft-glow space-y-5">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FEF2F2] text-[#991B1B]">
           <CheckCircle2 className="h-9 w-9 text-[#B91C1C]" />
         </div>
-        <h3 className="text-2xl font-bold text-[#2A1215] mb-2">{t.successTitle}</h3>
-        <p className="text-[#2A1215]/75 mb-6">{t.successDesc}</p>
+        <div>
+          <h3 className="text-2xl font-bold text-[#2A1215] mb-2">{t.successTitle}</h3>
+          <p className="text-sm text-[#2A1215]/75">{t.successDesc}</p>
+        </div>
         <div className="rounded-2xl bg-[#FEF2F2] p-4 text-sm space-y-2 max-w-md mx-auto border border-[#F5D0D0]">
           <div className="flex justify-between">
             <span className="text-[#2A1215]/70">{t.orderRef}</span>
@@ -143,6 +163,18 @@ export function OrderForm({
               {successData.totalAmount} {t.unitWord}
             </span>
           </div>
+        </div>
+        <div className="space-y-2 pt-1">
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full max-w-md mx-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold py-3.5 px-6 shadow-md transition"
+          >
+            <MessageCircle className="h-5 w-5" />
+            <span>{t.waStoreBtn}</span>
+          </a>
+          <p className="text-[11px] text-[#2A1215]/60">{t.waStoreNote}</p>
         </div>
       </div>
     );

@@ -134,6 +134,8 @@ export const TRANSLATIONS = {
       orderRef: "رقم الطلب المرجعي:",
       codplusRef: "مرجع التوصيل (CODPLUS):",
       codAmount: "المبلغ عند الاستلام:",
+      waStoreBtn: "إرسال تفاصيل الطلب عبر واتساب المتجر",
+      waStoreNote: "اضغط لإرسال نسخة من طلبك مباشرة إلى واتساب NOUVORA (+212 642-394756)",
     },
     faq: {
       title: "الأسئلة الشائعة",
@@ -303,6 +305,8 @@ export const TRANSLATIONS = {
       orderRef: "Référence commande :",
       codplusRef: "Référence CODPLUS :",
       codAmount: "Montant à la livraison :",
+      waStoreBtn: "Envoyer la commande via WhatsApp",
+      waStoreNote: "Cliquez pour envoyer votre commande sur WhatsApp NOUVORA (+212 642-394756)",
     },
     faq: {
       title: "Questions fréquentes",
