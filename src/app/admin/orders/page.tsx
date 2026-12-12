@@ -3,7 +3,7 @@ import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/admin/AdminShell";
 import Link from "next/link";
-
+import { Search, ShoppingBag } from "lucide-react";
 
 export default async function AdminOrdersPage({
   searchParams,
@@ -38,63 +38,88 @@ export default async function AdminOrdersPage({
   return (
     <AdminShell adminName={session.name}>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="text-2xl font-extrabold text-[#173D35]">إدارة الطلبات</h1>
+        <div className="nuvora-card nouvora-soft-glow p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t-4 border-t-[#B91C1C]">
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 rounded-2xl bg-[#FEF2F2] border border-[#F5D0D0] flex items-center justify-center">
+              <ShoppingBag className="h-5 w-5 text-[#B91C1C]" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-[#2A1215]">إدارة الطلبات</h1>
+              <p className="text-xs text-[#2A1215]/65">
+                إجمالي الطلبات المعروضة: {orders.length}
+              </p>
+            </div>
+          </div>
+
           <form className="flex gap-2">
-            <input
-              type="text"
-              name="q"
-              defaultValue={q}
-              placeholder="بحث بالاسم، الهاتف، المرجع..."
-              className="rounded-xl border border-[#DCE4F0] bg-white px-4 py-2 text-sm focus:border-[#62B99A] focus:outline-none"
-            />
+            <div className="relative">
+              <Search className="h-4 w-4 text-[#B91C1C] absolute right-3 top-3" />
+              <input
+                type="text"
+                name="q"
+                defaultValue={q}
+                placeholder="بحث بالاسم، الهاتف، المدينة..."
+                className="rounded-xl border border-[#F5D0D0] bg-[#FCF8F8] pr-9 pl-4 py-2.5 text-sm focus:border-[#B91C1C] focus:bg-white focus:outline-none"
+              />
+            </div>
             <button
               type="submit"
-              className="rounded-xl bg-[#173D35] text-white px-4 py-2 text-sm font-bold cursor-pointer"
+              className="rounded-xl bg-gradient-to-l from-[#7F1D1D] to-[#B91C1C] text-white px-5 py-2.5 text-sm font-bold cursor-pointer shadow-sm"
             >
               بحث
             </button>
           </form>
         </div>
 
-        <div className="nuvora-card p-6 overflow-x-auto">
+        <div className="nuvora-card nouvora-soft-glow p-6 overflow-x-auto">
           {orders.length === 0 ? (
-            <p className="text-center text-sm text-[#173D35]/60 py-8">
-              لا توجد طلبات مطابقة للبحث.
+            <p className="text-center text-sm text-[#2A1215]/60 py-10">
+              لا توجد طلبات مطابقة للبحث حالياً.
             </p>
           ) : (
             <table className="w-full text-sm text-right">
-              <thead className="text-xs text-[#173D35]/60 border-b border-[#EAF7F1]">
+              <thead className="text-xs text-[#7F1D1D] bg-[#FEF2F2]/70">
                 <tr>
-                  <th className="py-3">المرجع الداخلي</th>
-                  <th className="py-3">مرجع CODPLUS</th>
-                  <th className="py-3">العميل</th>
-                  <th className="py-3">الهاتف</th>
-                  <th className="py-3">المدينة</th>
-                  <th className="py-3">الكمية</th>
-                  <th className="py-3">المجموع</th>
-                  <th className="py-3">الحالة الداخلية</th>
-                  <th className="py-3">حالة CODPLUS</th>
+                  <th className="py-3 px-3 rounded-r-xl">المرجع الداخلي</th>
+                  <th className="py-3 px-3">مرجع CODPLUS</th>
+                  <th className="py-3 px-3">العميل</th>
+                  <th className="py-3 px-3">الهاتف</th>
+                  <th className="py-3 px-3">المدينة</th>
+                  <th className="py-3 px-3">الكمية</th>
+                  <th className="py-3 px-3">المجموع</th>
+                  <th className="py-3 px-3">الحالة الداخلية</th>
+                  <th className="py-3 px-3 rounded-l-xl">حالة CODPLUS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAF7F1]">
+              <tbody className="divide-y divide-[#FEF2F2]">
                 {orders.map((o) => (
-                  <tr key={o.id} className="hover:bg-[#F5F7F6]">
-                    <td className="py-3 font-bold">
-                      <Link href={`/admin/orders/${o.id}`} className="text-[#1647C9] hover:underline">
+                  <tr key={o.id} className="hover:bg-[#FCF8F8] transition">
+                    <td className="py-3.5 px-3 font-extrabold">
+                      <Link
+                        href={`/admin/orders/${o.id}`}
+                        className="text-[#991B1B] hover:underline"
+                      >
                         {o.orderRef}
                       </Link>
                     </td>
-                    <td className="py-3 text-xs">{o.codplusOrderId || "—"}</td>
-                    <td className="py-3">{o.customerName}</td>
-                    <td className="py-3" dir="ltr">
+                    <td className="py-3.5 px-3 text-xs">{o.codplusOrderId || "—"}</td>
+                    <td className="py-3.5 px-3 font-semibold">{o.customerName}</td>
+                    <td className="py-3.5 px-3" dir="ltr">
                       {o.phone}
                     </td>
-                    <td className="py-3">{o.city}</td>
-                    <td className="py-3">{o.quantity}</td>
-                    <td className="py-3 font-bold">{o.totalAmount} MAD</td>
-                    <td className="py-3 text-xs">{o.internalStatus}</td>
-                    <td className="py-3 text-xs font-bold">{o.codplusStatus || "—"}</td>
+                    <td className="py-3.5 px-3">{o.city}</td>
+                    <td className="py-3.5 px-3 font-bold">{o.quantity}</td>
+                    <td className="py-3.5 px-3 font-black text-[#7F1D1D]">
+                      {o.totalAmount} MAD
+                    </td>
+                    <td className="py-3.5 px-3">
+                      <span className="inline-block rounded-lg bg-[#FEF2F2] border border-[#F5D0D0] px-2.5 py-1 text-[11px] font-bold text-[#7F1D1D]">
+                        {o.internalStatus}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-3 text-xs font-bold">
+                      {o.codplusStatus || "بانتظار الربط"}
+                    </td>
                   </tr>
                 ))}
               </tbody>

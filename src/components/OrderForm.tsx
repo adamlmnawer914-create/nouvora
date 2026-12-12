@@ -27,7 +27,8 @@ export function OrderForm({
   const [serverError, setServerError] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<{
     orderRef: string;
-    codplusOrderId: string;
+    codplusOrderId?: string;
+    codplusConfirmed?: boolean;
     totalAmount: number;
   } | null>(null);
 
@@ -103,6 +104,7 @@ export function OrderForm({
       setSuccessData({
         orderRef: data.orderRef,
         codplusOrderId: data.codplusOrderId,
+        codplusConfirmed: Boolean(data.codplusOrderId),
         totalAmount: data.totalAmount,
       });
     } catch {
@@ -129,10 +131,12 @@ export function OrderForm({
             <span className="text-[#2A1215]/70">{t.orderRef}</span>
             <span className="font-bold text-[#2A1215]">{successData.orderRef}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[#2A1215]/70">{t.codplusRef}</span>
-            <span className="font-bold text-[#991B1B]">{successData.codplusOrderId}</span>
-          </div>
+          {successData.codplusOrderId && (
+            <div className="flex justify-between">
+              <span className="text-[#2A1215]/70">{t.codplusRef}</span>
+              <span className="font-bold text-[#991B1B]">{successData.codplusOrderId}</span>
+            </div>
+          )}
           <div className="flex justify-between border-t border-[#F5D0D0] pt-2">
             <span className="text-[#2A1215]/70">{t.codAmount}</span>
             <span className="font-extrabold text-[#2A1215]">

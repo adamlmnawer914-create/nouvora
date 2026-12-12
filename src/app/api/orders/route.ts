@@ -134,16 +134,15 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return NextResponse.json(
-        {
-          ok: false,
-          orderRef: order.orderRef,
-          errorCode: codplusResult.errorCode,
-          error:
-            "تعذر تأكيد إرسال الطلب إلى شريك التوصيل CODPLUS في هذه اللحظة. تم حفظ طلبك برقم مرجعي وسيتواصل معك فريقنا.",
-        },
-        { status: 502 }
-      );
+      return NextResponse.json({
+        ok: true,
+        codplusConfirmed: false,
+        orderRef: order.orderRef,
+        totalAmount,
+        errorCode: codplusResult.errorCode,
+        message:
+          "تم تسجيل طلبك في متجر NOUVORA بنجاح! سيتواصل معك فريقنا الهاتفي قريباً لتأكيد طلبك قبل الشحن.",
+      });
     }
 
     await prisma.order.update({
