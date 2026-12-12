@@ -6,7 +6,6 @@ import Link from "next/link";
 import { NuvoraLogo } from "@/components/NuvoraLogo";
 import { OrderForm } from "@/components/OrderForm";
 import { OrderModalProvider, OrderTriggerButton } from "@/components/OrderModal";
-import { MetaProductViewContent } from "@/components/MetaPixel";
 import { MotionFadeUp } from "@/components/MotionSection";
 import { TRANSLATIONS, type Lang } from "@/lib/i18n";
 import {
@@ -50,7 +49,6 @@ export function LandingClient({
 
   return (
     <OrderModalProvider unitPrice={unitPrice} lang={lang}>
-      <MetaProductViewContent unitPrice={unitPrice} />
       <div dir={t.dir} className="min-h-screen flex flex-col bg-[#FCF8F8] text-[#2A1215]">
         {/* SECTION 1: PREMIUM NAVIGATION WITH AR/FR SWITCHER */}
         <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/90 border-b border-[#F5D0D0]/70 shadow-xs">
