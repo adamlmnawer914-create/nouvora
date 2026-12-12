@@ -1,42 +1,28 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createOrderSchema } from "@/lib/validation";
+import { TRANSLATIONS, type Lang } from "@/lib/i18n";
+import { CitySelect } from "./CitySelect";
 import type { z } from "zod";
 import { CheckCircle2, AlertCircle, Loader2, ShieldCheck, Truck, Plus, Minus } from "lucide-react";
 
 type OrderFormValues = z.infer<typeof createOrderSchema>;
 
-const MOROCCAN_CITIES = [
-  "الدار البيضاء",
-  "الرباط",
-  "مراكش",
-  "طنجة",
-  "فاس",
-  "أكادير",
-  "مكناس",
-  "وجدة",
-  "القنيطرة",
-  "تطوان",
-  "سلا",
-  "تمارة",
-  "المحمدية",
-  "الجديدة",
-  "بني ملال",
-  "الناظور",
-  "خريبكة",
-  "آسفي",
-];
-
 export function OrderForm({
   unitPrice = 299,
   isModal = false,
+  lang = "ar",
 }: {
   unitPrice?: number;
   isModal?: boolean;
+  lang?: Lang;
 }) {
+  const t = TRANSLATIONS[lang].form;
+  const dir = TRANSLATIONS[lang].dir;
+
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<{
@@ -53,6 +39,7 @@ export function OrderForm({
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setValue,
@@ -60,6 +47,7 @@ export function OrderForm({
   } = useForm<OrderFormValues>({
     resolver: zodResolver(createOrderSchema),
     defaultValues: {
+      city: "",
       quantity: 1,
       consentGiven: false as unknown as true,
       notes: "",
@@ -104,7 +92,10 @@ export function OrderForm({
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setServerError(
-          data.error || "تعذر إتمام الطلب حالياً. المرجو المحاولة مرة أخرى."
+          data.error ||
+            (lang === "fr"
+              ? "Impossible de finaliser la commande pour le moment."
+              : "تعذر إتمام الطلب حالياً. المرجو المحاولة مرة أخرى.")
         );
         return;
       }
@@ -115,7 +106,11 @@ export function OrderForm({
         totalAmount: data.totalAmount,
       });
     } catch {
-      setServerError("حدث خطأ في الاتصال بالخادم. المرجو التحقق من الإنترنت والمحاولة.");
+      setServerError(
+        lang === "fr"
+          ? "Erreur de connexion au serveur."
+          : "حدث خطأ في الاتصال بالخادم. المرجو التحقق من الإنترنت والمحاولة."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -123,29 +118,25 @@ export function OrderForm({
 
   if (successData) {
     return (
-      <div className="nuvora-card p-8 text-center border-2 border-[#B91C1C]/30 nouvora-soft-glow">
+      <div dir={dir} className="nuvora-card p-8 text-center border-2 border-[#B91C1C]/30 nouvora-soft-glow">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#FEF2F2] text-[#991B1B]">
           <CheckCircle2 className="h-9 w-9 text-[#B91C1C]" />
         </div>
-        <h3 className="text-2xl font-bold text-[#2A1215] mb-2">
-          تم استلام وتأكيد طلبك بنجاح!
-        </h3>
-        <p className="text-[#2A1215]/75 mb-6">
-          شكراً لثقتك في NOUVORA. سيتواصل معك فريق التأكيد قريباً قبل إرسال الطلب.
-        </p>
+        <h3 className="text-2xl font-bold text-[#2A1215] mb-2">{t.successTitle}</h3>
+        <p className="text-[#2A1215]/75 mb-6">{t.successDesc}</p>
         <div className="rounded-2xl bg-[#FEF2F2] p-4 text-sm space-y-2 max-w-md mx-auto border border-[#F5D0D0]">
           <div className="flex justify-between">
-            <span className="text-[#2A1215]/70">رقم الطلب المرجعي:</span>
+            <span className="text-[#2A1215]/70">{t.orderRef}</span>
             <span className="font-bold text-[#2A1215]">{successData.orderRef}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#2A1215]/70">مرجع التوصيل (CODPLUS):</span>
+            <span className="text-[#2A1215]/70">{t.codplusRef}</span>
             <span className="font-bold text-[#991B1B]">{successData.codplusOrderId}</span>
           </div>
           <div className="flex justify-between border-t border-[#F5D0D0] pt-2">
-            <span className="text-[#2A1215]/70">المبلغ عند الاستلام:</span>
+            <span className="text-[#2A1215]/70">{t.codAmount}</span>
             <span className="font-extrabold text-[#2A1215]">
-              {successData.totalAmount} درهم
+              {successData.totalAmount} {t.unitWord}
             </span>
           </div>
         </div>
@@ -155,6 +146,7 @@ export function OrderForm({
 
   return (
     <form
+      dir={dir}
       onSubmit={handleSubmit(onSubmit)}
       className={
         isModal
@@ -166,16 +158,12 @@ export function OrderForm({
       {!isModal && (
         <div className="flex items-center justify-between border-b border-[#FEF2F2] pb-4">
           <div>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[#2A1215]">
-              اطلب الآن — الدفع عند الاستلام
-            </h3>
-            <p className="text-sm text-[#2A1215]/70 mt-1">
-              عمّر المعلومات ديالك وغادي نتصلو بيك لتأكيد الطلب
-            </p>
+            <h3 className="text-xl sm:text-2xl font-extrabold text-[#2A1215]">{t.heading}</h3>
+            <p className="text-sm text-[#2A1215]/70 mt-1">{t.subheading}</p>
           </div>
           <div className="nuvora-silver-badge rounded-xl px-3 py-1.5 text-xs font-bold text-[#991B1B] hidden sm:flex items-center gap-1.5">
             <Truck className="h-4 w-4" />
-            <span>توصيل لجميع المدن</span>
+            <span>{t.deliveryBadge}</span>
           </div>
         </div>
       )}
@@ -189,24 +177,18 @@ export function OrderForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-bold text-[#2A1215] mb-1.5">
-            الاسم الكامل *
-          </label>
+          <label className="block text-sm font-bold text-[#2A1215] mb-1.5">{t.fullName}</label>
           <input
             type="text"
-            placeholder="مثال: محمد العلمي"
+            placeholder={t.fullNamePh}
             {...register("customerName")}
             className="w-full rounded-xl border border-[#F5D0D0] bg-[#FCF8F8] px-4 py-3 text-sm text-[#2A1215] focus:border-[#B91C1C] focus:bg-white focus:outline-none transition"
           />
-          {errors.customerName && (
-            <p className="mt-1 text-xs text-red-600">{errors.customerName.message}</p>
-          )}
+          {errors.customerName && <p className="mt-1 text-xs text-red-600">{t.errName}</p>}
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-[#2A1215] mb-1.5">
-            رقم الهاتف المغربي *
-          </label>
+          <label className="block text-sm font-bold text-[#2A1215] mb-1.5">{t.phone}</label>
           <div
             dir="ltr"
             className="flex items-stretch rounded-xl border border-[#F5D0D0] bg-[#FCF8F8] overflow-hidden focus-within:border-[#B91C1C] focus-within:bg-white transition"
@@ -222,44 +204,37 @@ export function OrderForm({
               className="w-full bg-transparent px-3.5 py-3 text-sm text-left text-[#2A1215] focus:outline-none"
             />
           </div>
-          {errors.phone && (
-            <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>
-          )}
+          {errors.phone && <p className="mt-1 text-xs text-red-600">{t.errPhone}</p>}
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-bold text-[#2A1215] mb-1.5">
-            المدينة *
-          </label>
-          <input
-            type="text"
-            list="moroccan-cities"
-            placeholder="اكتب اسم مدينتك (مثال: الدار البيضاء)"
-            {...register("city")}
-            className="w-full rounded-xl border border-[#F5D0D0] bg-[#FCF8F8] px-4 py-3 text-sm text-[#2A1215] focus:border-[#B91C1C] focus:bg-white focus:outline-none transition"
+          <label className="block text-sm font-bold text-[#2A1215] mb-1.5">{t.city}</label>
+          <Controller
+            name="city"
+            control={control}
+            render={({ field }) => (
+              <CitySelect
+                value={field.value}
+                onChange={field.onChange}
+                placeholder={t.citySelectPh}
+                searchPlaceholder={t.citySearchPh}
+                noResultsText={t.noCityFound}
+              />
+            )}
           />
-          <datalist id="moroccan-cities">
-            {MOROCCAN_CITIES.map((city) => (
-              <option key={city} value={city} />
-            ))}
-          </datalist>
-          {errors.city && (
-            <p className="mt-1 text-xs text-red-600">{errors.city.message}</p>
-          )}
+          {errors.city && <p className="mt-1 text-xs text-red-600">{t.errCity}</p>}
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-[#2A1215] mb-1.5">
-            كم منتج تريد؟ (الكمية) *
-          </label>
+          <label className="block text-sm font-bold text-[#2A1215] mb-1.5">{t.qty}</label>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setValue("quantity", Math.max(1, safeQuantity - 1), { shouldValidate: true })}
               className="h-[46px] w-11 shrink-0 rounded-xl border border-[#F5D0D0] bg-[#FEF2F2] hover:bg-red-100 text-[#7F1D1D] flex items-center justify-center transition cursor-pointer"
-              aria-label="نقصان الكمية"
+              aria-label="-"
             >
               <Minus className="h-4 w-4" />
             </button>
@@ -274,7 +249,7 @@ export function OrderForm({
               type="button"
               onClick={() => setValue("quantity", Math.min(100, safeQuantity + 1), { shouldValidate: true })}
               className="h-[46px] w-11 shrink-0 rounded-xl border border-[#F5D0D0] bg-[#FEF2F2] hover:bg-red-100 text-[#7F1D1D] flex items-center justify-center transition cursor-pointer"
-              aria-label="زيادة الكمية"
+              aria-label="+"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -286,27 +261,21 @@ export function OrderForm({
       </div>
 
       <div>
-        <label className="block text-sm font-bold text-[#2A1215] mb-1.5">
-          عنوان التوصيل الكامل *
-        </label>
+        <label className="block text-sm font-bold text-[#2A1215] mb-1.5">{t.address}</label>
         <input
           type="text"
-          placeholder="الحي، الشارع، رقم الدار أو الشقة..."
+          placeholder={t.addressPh}
           {...register("address")}
           className="w-full rounded-xl border border-[#F5D0D0] bg-[#FCF8F8] px-4 py-3 text-sm text-[#2A1215] focus:border-[#B91C1C] focus:bg-white focus:outline-none transition"
         />
-        {errors.address && (
-          <p className="mt-1 text-xs text-red-600">{errors.address.message}</p>
-        )}
+        {errors.address && <p className="mt-1 text-xs text-red-600">{t.errAddress}</p>}
       </div>
 
       <div>
-        <label className="block text-sm font-bold text-[#2A1215] mb-1.5">
-          ملاحظات إضافية (اختياري)
-        </label>
+        <label className="block text-sm font-bold text-[#2A1215] mb-1.5">{t.notes}</label>
         <input
           type="text"
-          placeholder="مثال: الاتصال قبل التوصيل بنصف ساعة"
+          placeholder={t.notesPh}
           {...register("notes")}
           className="w-full rounded-xl border border-[#F5D0D0] bg-[#FCF8F8] px-4 py-3 text-sm text-[#2A1215] focus:border-[#B91C1C] focus:bg-white focus:outline-none transition"
         />
@@ -314,13 +283,13 @@ export function OrderForm({
 
       <div className="rounded-2xl bg-[#FEF2F2] border border-[#F5D0D0] p-4 flex items-center justify-between">
         <div>
-          <span className="text-sm text-[#2A1215]/75 block">المجموع الإجمالي:</span>
+          <span className="text-sm text-[#2A1215]/75 block">{t.totalLabel}</span>
           <span className="text-xs text-[#991B1B] font-semibold">
-            الدفع نقداً عند الاستلام ({safeQuantity} × {unitPrice} درهم)
+            {t.totalSub} ({safeQuantity} × {unitPrice} {t.unitWord})
           </span>
         </div>
         <div className="text-2xl font-extrabold text-[#7F1D1D]">
-          {total} <span className="text-base font-bold">درهم</span>
+          {total} <span className="text-base font-bold">{t.unitWord}</span>
         </div>
       </div>
 
@@ -332,13 +301,10 @@ export function OrderForm({
             className="mt-1 h-4 w-4 rounded border-[#B91C1C] text-[#991B1B] focus:ring-[#B91C1C]"
           />
           <span className="text-xs text-[#2A1215]/80 leading-relaxed">
-            أوافق على معالجة بياناتي الشخصية وإرسالها إلى شريك التوصيل{" "}
-            <strong className="text-[#7F1D1D]">CODPLUS</strong> لتأكيد وتوصيل طلبي.
+            {t.consentPrefix} <strong className="text-[#7F1D1D]">CODPLUS</strong> {t.consentSuffix}
           </span>
         </label>
-        {errors.consentGiven && (
-          <p className="mt-1 text-xs text-red-600">{errors.consentGiven.message}</p>
-        )}
+        {errors.consentGiven && <p className="mt-1 text-xs text-red-600">{t.errConsent}</p>}
       </div>
 
       <button
@@ -349,12 +315,14 @@ export function OrderForm({
         {submitting ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" />
-            <span>جاري تأكيد الطلب...</span>
+            <span>{t.submitting}</span>
           </>
         ) : (
           <>
             <ShieldCheck className="h-5 w-5 text-[#FECACA]" />
-            <span>تأكيد الطلب الآن — {total} درهم</span>
+            <span>
+              {t.submit} — {total} {t.unitWord}
+            </span>
           </>
         )}
       </button>

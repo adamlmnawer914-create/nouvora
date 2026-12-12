@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { X, Truck } from "lucide-react";
 import { OrderForm } from "./OrderForm";
+import { TRANSLATIONS, type Lang } from "@/lib/i18n";
 
 const OrderModalContext = createContext<{ openOrderModal: () => void }>({
   openOrderModal: () => {},
@@ -10,12 +11,15 @@ const OrderModalContext = createContext<{ openOrderModal: () => void }>({
 
 export function OrderModalProvider({
   unitPrice = 299,
+  lang = "ar",
   children,
 }: {
   unitPrice?: number;
+  lang?: Lang;
   children: React.ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const t = TRANSLATIONS[lang];
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -39,6 +43,7 @@ export function OrderModalProvider({
 
       {isOpen && (
         <div
+          dir={t.dir}
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 overflow-y-auto"
           onClick={() => setIsOpen(false)}
           role="dialog"
@@ -51,24 +56,24 @@ export function OrderModalProvider({
             <div className="flex items-center justify-between border-b border-[#FEF2F2] pb-4 mb-5">
               <div>
                 <h3 className="text-xl sm:text-2xl font-black text-[#2A1215]">
-                  استمارة الطلب السريع — NOUVORA
+                  {t.modal.title}
                 </h3>
                 <p className="text-xs sm:text-sm text-[#2A1215]/70 mt-1 flex items-center gap-1.5">
                   <Truck className="h-4 w-4 text-[#B91C1C]" />
-                  <span>الدفع عند الاستلام — اكتب مدينتك وكم منتج تريد</span>
+                  <span>{t.modal.subtitle}</span>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 className="h-10 w-10 rounded-xl bg-[#FEF2F2] hover:bg-red-100 text-[#7F1D1D] flex items-center justify-center transition cursor-pointer"
-                aria-label="إغلاق النافذة"
+                aria-label={t.modal.close}
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <OrderForm unitPrice={unitPrice} isModal />
+            <OrderForm unitPrice={unitPrice} isModal lang={lang} />
           </div>
         </div>
       )}

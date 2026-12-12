@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ALLOWED_CITY_SET } from "./cities";
 
 export const MOROCCAN_PHONE_REGEX = /^\+212[567]\d{8}$/;
 
@@ -36,7 +37,12 @@ export const createOrderSchema = z.object({
     .refine((val) => MOROCCAN_PHONE_REGEX.test(normalizeMoroccanPhone(val)), {
       message: "رقم الهاتف المغربي غير صحيح (مثال: 612345678 أو 0612345678)",
     }),
-  city: z.string().trim().min(2, "المرجو إدخال المدينة").max(60),
+  city: z
+    .string()
+    .trim()
+    .refine((val) => ALLOWED_CITY_SET.has(val), {
+      message: "المرجو اختيار المدينة من القائمة المتاحة / Veuillez choisir votre ville dans la liste",
+    }),
   address: z
     .string()
     .trim()
