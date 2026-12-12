@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Script from "next/script";
+import { usePathname } from "next/navigation";
 
 declare global {
   interface Window {
@@ -19,18 +20,19 @@ function makeEventId(prefix: string) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function MetaPixel({ unitPrice = 299 }: { unitPrice?: number }) {
-  const firedRef = useRef(false);
+export function MetaPixelBase() {
+  const pathname = usePathname();
+  const [scriptReady, setScriptReady] = useState(false);
+  const lastTrackedPathRef = useRef<string | null>(null);
 
-  const fireInitialEvents = () => {
-    if (firedRef.current || typeof window === "undefined" || !window.fbq) return;
-    firedRef.current = true;
+  useEffect(() => {
+    if (!scriptReady || typeof window === "undefined" || !window.fbq) return;
+    if (!pathname || lastTrackedPathRef.current === pathname) return;
 
+    lastTrackedPathRef.current = pathname;
     const pageViewEventId = makeEventId("pv");
-    const viewContentEventId = makeEventId("vc");
     const eventSourceUrl = window.location.href;
 
-    // 1. Browser PageView + matching CAPI PageView (same event_id)
     window.fbq("track", "PageView", {}, { eventID: pageViewEventId });
     fetch("/api/meta/events", {
       method: "POST",
@@ -41,43 +43,14 @@ export function MetaPixel({ unitPrice = 299 }: { unitPrice?: number }) {
         eventSourceUrl,
       }),
     }).catch(() => {});
-
-    // 2. Browser ViewContent + matching CAPI ViewContent (same event_id)
-    const viewContentData = {
-      content_name: "NOUVORA Multi Functional Electric Shoe Dryer",
-      content_ids: ["7d9f601e-795f-48aa-a82b-82b9860f602f"],
-      content_type: "product",
-      value: unitPrice,
-      currency: "MAD",
-    };
-
-    window.fbq("track", "ViewContent", viewContentData, {
-      eventID: viewContentEventId,
-    });
-    fetch("/api/meta/events", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        eventName: "ViewContent",
-        eventId: viewContentEventId,
-        eventSourceUrl,
-        customData: viewContentData,
-      }),
-    }).catch(() => {});
-  };
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.fbq) {
-      fireInitialEvents();
-    }
-  });
+  }, [pathname, scriptReady]);
 
   return (
     <>
       <Script
-        id="meta-pixel-init"
+        id="meta-pixel-base"
         strategy="afterInteractive"
-        onLoad={fireInitialEvents}
+        onLoad={() => setScriptReady(true)}
         dangerouslySetInnerHTML={{
           __html: `
             !function(f,b,e,v,n,t,s)
@@ -104,4 +77,52 @@ export function MetaPixel({ unitPrice = 299 }: { unitPrice?: number }) {
       </noscript>
     </>
   );
+}
+
+export function MetaProductViewContent({ unitPrice = 299 }: { unitPrice?: number }) {
+  const firedRef = useRef(false);
+
+  useEffect(() => {
+    if (firedRef.current || typeof window === "undefined") return;
+
+    const tryFire = () => {
+      if (firedRef.current || !window.fbq) return false;
+      firedRef.current = true;
+
+      const viewContentEventId = makeEventId("vc");
+      const viewContentData = {
+        content_name: "NOUVORA Multi Functional Electric Shoe Dryer",
+        content_ids: ["7d9f601e-795f-48aa-a82b-82b9860f602f"],
+        content_type: "product",
+        value: unitPrice,
+        currency: "MAD",
+      };
+
+      window.fbq("track", "ViewContent", viewContentData, {
+        eventID: viewContentEventId,
+      });
+
+      fetch("/api/meta/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventName: "ViewContent",
+          eventId: viewContentEventId,
+          eventSourceUrl: window.location.href,
+          customData: viewContentData,
+        }),
+      }).catch(() => {});
+
+      return true;
+    };
+
+    if (!tryFire()) {
+      const timer = setInterval(() => {
+        if (tryFire()) clearInterval(timer);
+      }, 250);
+      return () => clearInterval(timer);
+    }
+  }, [unitPrice]);
+
+  return null;
 }

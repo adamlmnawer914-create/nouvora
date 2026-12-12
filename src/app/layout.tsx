@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Alexandria, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { MetaPixelBase } from "@/components/MetaPixel";
 import "./globals.css";
 
 const alexandria = Alexandria({
@@ -34,6 +35,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={`${alexandria.variable} ${ibmPlexArabic.variable}`}>
       <body className="font-sans antialiased bg-[#FCF8F8] text-[#2A1215] selection:bg-[#FECACA] selection:text-[#7F1D1D]">
+        <MetaPixelBase />
         {children}
       </body>
     </html>

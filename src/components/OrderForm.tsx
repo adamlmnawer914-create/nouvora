@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createOrderSchema } from "@/lib/validation";
@@ -24,6 +24,7 @@ export function OrderForm({
   const dir = TRANSLATIONS[lang].dir;
 
   const [submitting, setSubmitting] = useState(false);
+  const leadFiredRef = useRef(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<{
     orderRef: string;
@@ -125,7 +126,14 @@ export function OrderForm({
       };
       // Fire Meta Pixel Lead ONLY after the website order is officially accepted by CODPLUS,
       // using the exact same event_id returned by the server for CAPI deduplication.
-      if (data.codplusConfirmed === true && data.leadEventId && typeof window !== "undefined" && window.fbq) {
+      if (
+        !leadFiredRef.current &&
+        data.codplusConfirmed === true &&
+        data.leadEventId &&
+        typeof window !== "undefined" &&
+        window.fbq
+      ) {
+        leadFiredRef.current = true;
         window.fbq(
           "track",
           "Lead",
